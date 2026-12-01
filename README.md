@@ -175,7 +175,7 @@ transactions sur les opérations critiques · CORS restreint aux origines listé
 composer install --no-dev --optimize-autoloader
 php artisan migrate --force                 # JAMAIS migrate:fresh en production
 php artisan db:seed --class=SettingsSeeder  # seulement les paramètres de base, jamais DemoSeeder
-php artisan adossa:create-admin comite@exemple.com --name="Nom Admin"   # mot de passe saisi de façon masquée
+php artisan admin:create comite@exemple.com "Nom Admin"                 # mot de passe saisi de façon masquée
 php artisan config:cache && php artisan route:cache
 ```
 `APP_ENV=production`, `APP_DEBUG=false`, HTTPS, `FRONTEND_URL` = URL réelle du front, e-mail réel + `ADOSSA_MAIL_ENABLED=true`,
