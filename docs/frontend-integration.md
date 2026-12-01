@@ -7,10 +7,10 @@
 | Côté | Variable | Valeur locale |
 |---|---|---|
 | React (`.env`) | `VITE_API_URL` | `http://localhost:8000/api/v1` |
-| Laravel (`.env`) | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` |
-| Laravel (`.env`) | `FRONTEND_URL` | `http://localhost:5173` (liens des e-mails de réinitialisation / newsletter) |
+| Laravel (`.env`) | `FRONTEND_URL` | `http://localhost:5173` (CORS et liens des e-mails de réinitialisation / newsletter) |
 
-En production, listez uniquement l'URL réelle du site dans `CORS_ALLOWED_ORIGINS`.
+Laravel autorise aussi `http://localhost:3000` et `http://localhost:5173` pour le développement local. En production, définissez
+`FRONTEND_URL` sur l'origine exacte du frontend (par défaut `https://adossagadao.vercel.app`, sans slash final).
 
 ## 2. Stratégie d'authentification : jeton Bearer (Sanctum)
 

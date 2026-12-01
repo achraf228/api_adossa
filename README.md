@@ -49,7 +49,7 @@ php artisan key:generate
 | Variable | Rôle |
 |---|---|
 | `DB_*` | Connexion MySQL (`adossa_gadao`, identifiants **à adapter**) |
-| `FRONTEND_URL`, `CORS_ALLOWED_ORIGINS` | URL(s) du frontend React (CORS, liens d'e-mails) |
+| `FRONTEND_URL` | Origine du frontend React (CORS, liens d'e-mails ; défaut `https://adossagadao.vercel.app`) |
 | `API_TOKEN_TTL_DAYS` | Durée de vie des jetons (défaut 7) |
 | `ADOSSA_STORAGE_DISK` | Disque des fichiers (`local` = privé ; `s3` plus tard pour les vidéos) |
 | `ADOSSA_MAIL_ENABLED` | `false` par défaut : tant que l'e-mail n'est pas configuré, l'API **refuse honnêtement** (503) les réponses aux messages et la réinitialisation de mot de passe, et n'annonce pas d'e-mail envoyé. Mettre `true` **avec** un `MAIL_MAILER` réel (smtp…) — ou `log` pour tester en local (liens dans `storage/logs`). |
@@ -178,7 +178,7 @@ php artisan db:seed --class=SettingsSeeder  # seulement les paramètres de base,
 php artisan adossa:create-admin comite@exemple.com --name="Nom Admin"   # mot de passe saisi de façon masquée
 php artisan config:cache && php artisan route:cache
 ```
-`APP_ENV=production`, `APP_DEBUG=false`, HTTPS, `CORS_ALLOWED_ORIGINS` = URL réelle du front, e-mail réel + `ADOSSA_MAIL_ENABLED=true`,
+`APP_ENV=production`, `APP_DEBUG=false`, HTTPS, `FRONTEND_URL` = URL réelle du front, e-mail réel + `ADOSSA_MAIL_ENABLED=true`,
 sauvegardes de la base **et** de `storage/app/private`. Planificateur : `* * * * * php artisan schedule:run` (purge des jetons expirés).
 
 ## 14. Reste à faire et décisions ouvertes

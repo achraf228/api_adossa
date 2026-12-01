@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
+    'frontend_url' => env('FRONTEND_URL', 'https://adossagadao.vercel.app'),
     'token_ttl_days' => (int) env('API_TOKEN_TTL_DAYS', 7),
     'storage_disk' => env('ADOSSA_STORAGE_DISK', 'local'),
     'mail_enabled' => (bool) env('ADOSSA_MAIL_ENABLED', false),
