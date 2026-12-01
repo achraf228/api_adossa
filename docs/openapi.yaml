@@ -1,0 +1,3934 @@
+openapi: 3.0.3
+info:
+  title: API ADOSSA-GADAO
+  version: 1.0.0
+  description: 'API REST du backend ADOSSA-GADAO (fête traditionnelle Tem, préfecture de Tchaoudjo, Togo).
+
+
+    **Format** — succès : `{success:true, message, data[, meta]}` ; erreur : `{success:false, message[, errors]}`.
+
+
+    **Authentification** — jeton Bearer Laravel Sanctum obtenu via `/auth/login` : `Authorization: Bearer <jeton>`.
+
+
+    **Fichiers** — jamais d''URL publique directe : chaque `*_url` est un endpoint de l''API qui vérifie les droits. Une modification avec fichier
+    se fait en `POST` + `_method=PUT`.
+
+
+    ⚠️ Ce document est généré à partir de `routes/api.php`.'
+servers:
+- url: http://localhost:8000/api/v1
+  description: Développement local
+tags:
+- name: Santé
+- name: Authentification
+- name: Éditions
+- name: Culture
+- name: Candidatures
+- name: Médias et archives
+- name: Communiqués
+- name: Communauté
+- name: Souvenirs
+- name: Newsletter
+- name: Contact
+- name: Paramètres
+- name: Admin · Culture
+- name: Admin · Médias et archives
+- name: Admin · Communiqués
+- name: Admin · Souvenirs
+- name: Admin · Modération
+- name: Admin · Communauté
+- name: Admin · Tableau de bord
+- name: Admin · Éditions
+- name: Admin · Candidatures
+- name: Admin · Newsletter
+- name: Admin · Messages
+- name: Admin · Paramètres
+- name: Admin · Utilisateurs
+paths:
+  /health:
+    get:
+      tags:
+      - Santé
+      summary: État de l’API et de la base de données
+      operationId: get__health
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+  /auth/register:
+    post:
+      tags:
+      - Authentification
+      summary: Inscription d’un membre (rôle toujours « member »)
+      operationId: post__auth_register
+      description: 'Limitation de débit : `auth-register`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                phone:
+                  type: string
+                password:
+                  type: string
+                  format: password
+                password_confirmation:
+                  type: string
+                  format: password
+                device_name:
+                  type: string
+              required:
+              - name
+              - email
+              - password
+              - password_confirmation
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/login:
+    post:
+      tags:
+      - Authentification
+      summary: Connexion — renvoie un jeton Bearer
+      operationId: post__auth_login
+      description: 'Limitation de débit : `auth-login`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                device_name:
+                  type: string
+              required:
+              - email
+              - password
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/forgot-password:
+    post:
+      tags:
+      - Authentification
+      summary: Demander un lien de réinitialisation (503 si l’e-mail n’est pas configuré)
+      operationId: post__auth_forgot_password
+      description: 'Limitation de débit : `password-reset`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+              required:
+              - email
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/reset-password:
+    post:
+      tags:
+      - Authentification
+      summary: Réinitialiser le mot de passe
+      operationId: post__auth_reset_password
+      description: 'Limitation de débit : `password-reset`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                password_confirmation:
+                  type: string
+                  format: password
+              required:
+              - token
+              - email
+              - password
+              - password_confirmation
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/logout:
+    post:
+      tags:
+      - Authentification
+      summary: Déconnexion (révoque le jeton courant)
+      operationId: post__auth_logout
+      description: '**Accès :** Membre connecté (compte actif).'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /auth/me:
+    get:
+      tags:
+      - Authentification
+      summary: Profil de l’utilisateur connecté
+      operationId: get__auth_me
+      description: '**Accès :** Membre connecté (compte actif).'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /auth/profile:
+    put:
+      tags:
+      - Authentification
+      summary: Modifier son profil (nom, téléphone)
+      operationId: put__auth_profile
+      description: '**Accès :** Membre connecté (compte actif).'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                phone:
+                  type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /auth/password:
+    put:
+      tags:
+      - Authentification
+      summary: Changer son mot de passe
+      operationId: put__auth_password
+      description: '**Accès :** Membre connecté (compte actif).'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                current_password:
+                  type: string
+                  format: password
+                password:
+                  type: string
+                  format: password
+                password_confirmation:
+                  type: string
+                  format: password
+              required:
+              - current_password
+              - password
+              - password_confirmation
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /editions:
+    get:
+      tags:
+      - Éditions
+      summary: Lister les éditions
+      operationId: get__editions
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: year
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+  /editions/current:
+    get:
+      tags:
+      - Éditions
+      summary: Édition en cours (règle métier documentée dans le README)
+      operationId: get__editions_current
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+  /editions/{id}:
+    get:
+      tags:
+      - Éditions
+      summary: Consulter éditions
+      operationId: get__editions_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /editions/{id}/program:
+    get:
+      tags:
+      - Éditions
+      summary: Programme d’une édition (journées + activités)
+      operationId: get__editions_id_program
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /editions/{id}/poster:
+    get:
+      tags:
+      - Éditions
+      summary: Télécharger l’affiche officielle
+      operationId: get__editions_id_poster
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Contenu du fichier (flux binaire)
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /cultural-contents:
+    get:
+      tags:
+      - Culture
+      summary: Lister les contenus culturels
+      operationId: get__cultural_contents
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: category
+        in: query
+        schema:
+          type: string
+      - name: search
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+  /cultural-contents/{slug}:
+    get:
+      tags:
+      - Culture
+      summary: Consulter contenus culturels
+      operationId: get__cultural_contents_slug
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /cultural-contents/{slug}/cover:
+    get:
+      tags:
+      - Culture
+      summary: Image de couverture
+      operationId: get__cultural_contents_slug_cover
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Contenu du fichier (flux binaire)
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /candidates:
+    post:
+      tags:
+      - Candidatures
+      summary: Déposer une candidature (renvoie un code de suivi)
+      operationId: post__candidates
+      description: 'Limitation de débit : `forms`. Envoi de fichiers : `multipart/form-data` ; pour une modification, utiliser `POST` + champ
+        `_method=PUT`.'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                full_name:
+                  type: string
+                birth_date:
+                  type: string
+                  format: date
+                city:
+                  type: string
+                neighborhood:
+                  type: string
+                phone:
+                  type: string
+                photo:
+                  type: string
+                  format: binary
+                public_display_consent:
+                  type: boolean
+              required:
+              - full_name
+              - birth_date
+              - city
+              - phone
+              - photo
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    get:
+      tags:
+      - Candidatures
+      summary: 'Galerie publique : candidates validées et consentantes (nom + photo uniquement)'
+      operationId: get__candidates
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: edition_id
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+  /candidates/{id}/photo:
+    get:
+      tags:
+      - Candidatures
+      summary: Photo (publique seulement si validée et consentante / admin sinon)
+      operationId: get__candidates_id_photo
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Contenu du fichier (flux binaire)
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /candidates/{trackingCode}/status:
+    get:
+      tags:
+      - Candidatures
+      summary: Suivre une candidature avec son code de suivi
+      operationId: get__candidates_trackingCode_status
+      parameters:
+      - name: trackingCode
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /media:
+    get:
+      tags:
+      - Médias et archives
+      summary: Lister les médias
+      operationId: get__media
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: year
+        in: query
+        schema:
+          type: string
+      - name: category
+        in: query
+        schema:
+          type: string
+      - name: type
+        in: query
+        schema:
+          type: string
+      - name: edition_id
+        in: query
+        schema:
+          type: string
+      - name: featured
+        in: query
+        schema:
+          type: string
+      - name: search
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+  /media/{id}:
+    get:
+      tags:
+      - Médias et archives
+      summary: Consulter médias
+      operationId: get__media_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /media/{id}/file:
+    get:
+      tags:
+      - Médias et archives
+      summary: Fichier du média (média publié, ou administration)
+      operationId: get__media_id_file
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Contenu du fichier (flux binaire)
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /media/{id}/thumbnail:
+    get:
+      tags:
+      - Médias et archives
+      summary: Miniature du média
+      operationId: get__media_id_thumbnail
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Contenu du fichier (flux binaire)
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /archives:
+    get:
+      tags:
+      - Médias et archives
+      summary: 'Archives : médias publiés par année décroissante'
+      operationId: get__archives
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: year
+        in: query
+        schema:
+          type: string
+      - name: category
+        in: query
+        schema:
+          type: string
+      - name: type
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+  /archives/years:
+    get:
+      tags:
+      - Médias et archives
+      summary: Années disponibles avec compteurs par type
+      operationId: get__archives_years
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+  /announcements:
+    get:
+      tags:
+      - Communiqués
+      summary: Lister les communiqués
+      operationId: get__announcements
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: edition_id
+        in: query
+        schema:
+          type: string
+      - name: year
+        in: query
+        schema:
+          type: string
+      - name: status
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+  /announcements/{id}:
+    get:
+      tags:
+      - Communiqués
+      summary: Consulter communiqués
+      operationId: get__announcements_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /announcements/{id}/download:
+    get:
+      tags:
+      - Communiqués
+      summary: Télécharger le document du communiqué
+      operationId: get__announcements_id_download
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Contenu du fichier (flux binaire)
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /discussions:
+    get:
+      tags:
+      - Communauté
+      summary: Lister les discussions
+      operationId: get__discussions
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: search
+        in: query
+        schema:
+          type: string
+      - name: status
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+    post:
+      tags:
+      - Communauté
+      summary: Créer discussions
+      operationId: post__discussions
+      description: '**Accès :** Membre connecté (compte actif). Limitation de débit : `posting`.'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                content:
+                  type: string
+              required:
+              - title
+              - content
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /discussions/{id}:
+    get:
+      tags:
+      - Communauté
+      summary: Consulter discussions
+      operationId: get__discussions_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /discussions/{id}/replies:
+    get:
+      tags:
+      - Communauté
+      summary: Réponses d’une discussion (paginées)
+      operationId: get__discussions_id_replies
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /memories:
+    get:
+      tags:
+      - Souvenirs
+      summary: Lister les souvenirs
+      operationId: get__memories
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+    post:
+      tags:
+      - Souvenirs
+      summary: Créer souvenirs
+      operationId: post__memories
+      description: '**Accès :** Membre connecté (compte actif). Limitation de débit : `posting`. Envoi de fichiers : `multipart/form-data` ; pour
+        une modification, utiliser `POST` + champ `_method=PUT`.'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                content:
+                  type: string
+                photo:
+                  type: string
+                  format: binary
+              required:
+              - title
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /newsletter/subscribe:
+    post:
+      tags:
+      - Newsletter
+      summary: S’inscrire (double confirmation)
+      operationId: post__newsletter_subscribe
+      description: 'Limitation de débit : `forms`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+              required:
+              - email
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /newsletter/confirm:
+    post:
+      tags:
+      - Newsletter
+      summary: Confirmer l’inscription
+      operationId: post__newsletter_confirm
+      description: 'Limitation de débit : `forms`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                token:
+                  type: string
+              required:
+              - email
+              - token
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /newsletter/unsubscribe:
+    post:
+      tags:
+      - Newsletter
+      summary: Se désinscrire (jeton privé requis)
+      operationId: post__newsletter_unsubscribe
+      description: 'Limitation de débit : `forms`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                token:
+                  type: string
+              required:
+              - email
+              - token
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /contact:
+    post:
+      tags:
+      - Contact
+      summary: Envoyer un message au comité
+      operationId: post__contact
+      description: 'Limitation de débit : `forms`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                subject:
+                  type: string
+                message:
+                  type: string
+              required:
+              - name
+              - email
+              - subject
+              - message
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /settings/public:
+    get:
+      tags:
+      - Paramètres
+      summary: Paramètres publics du site
+      operationId: get__settings_public
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+  /discussions/{discussion}:
+    put:
+      tags:
+      - Communauté
+      summary: Modifier discussions
+      operationId: put__discussions_discussion
+      description: '**Accès :** Membre connecté (compte actif). Limitation de débit : `posting`.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: discussion
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                content:
+                  type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags:
+      - Communauté
+      summary: 'Supprimer : discussions'
+      operationId: delete__discussions_discussion
+      description: '**Accès :** Membre connecté (compte actif). Limitation de débit : `posting`.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: discussion
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '204':
+          description: Supprimé, sans contenu
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /discussions/{discussion}/replies:
+    post:
+      tags:
+      - Communauté
+      summary: Répondre à une discussion
+      operationId: post__discussions_discussion_replies
+      description: '**Accès :** Membre connecté (compte actif). Limitation de débit : `posting`.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: discussion
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+              required:
+              - content
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /discussions/{discussion}/replies/{reply}:
+    put:
+      tags:
+      - Communauté
+      summary: Modifier réponses
+      operationId: put__discussions_discussion_replies_reply
+      description: '**Accès :** Membre connecté (compte actif). Limitation de débit : `posting`.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: discussion
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: reply
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+              required:
+              - content
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags:
+      - Communauté
+      summary: 'Supprimer : réponses'
+      operationId: delete__discussions_discussion_replies_reply
+      description: '**Accès :** Membre connecté (compte actif). Limitation de débit : `posting`.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: discussion
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: reply
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '204':
+          description: Supprimé, sans contenu
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /discussions/{discussion}/report:
+    post:
+      tags:
+      - Communauté
+      summary: Signaler une discussion
+      operationId: post__discussions_discussion_report
+      description: '**Accès :** Membre connecté (compte actif). Limitation de débit : `posting`.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: discussion
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  enum:
+                  - spam
+                  - inappropriate
+                  - harassment
+                  - misinformation
+                  - other
+                details:
+                  type: string
+              required:
+              - reason
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /discussions/{discussion}/replies/{reply}/report:
+    post:
+      tags:
+      - Communauté
+      summary: Signaler une réponse
+      operationId: post__discussions_discussion_replies_reply_report
+      description: '**Accès :** Membre connecté (compte actif). Limitation de débit : `posting`.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: discussion
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: reply
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  enum:
+                  - spam
+                  - inappropriate
+                  - harassment
+                  - misinformation
+                  - other
+                details:
+                  type: string
+              required:
+              - reason
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /memories/mine:
+    get:
+      tags:
+      - Souvenirs
+      summary: Mes souvenirs (y compris en attente)
+      operationId: get__memories_mine
+      description: '**Accès :** Membre connecté (compte actif). Limitation de débit : `posting`.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /admin/cultural-contents:
+    get:
+      tags:
+      - Admin · Culture
+      summary: Lister les contenus culturels
+      operationId: get__admin_cultural_contents
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: category
+        in: query
+        schema:
+          type: string
+      - name: search
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - Admin · Culture
+      summary: Créer contenus culturels
+      operationId: post__admin_cultural_contents
+      description: '**Accès :** Rôle admin ou editor. Envoi de fichiers : `multipart/form-data` ; pour une modification, utiliser `POST` + champ
+        `_method=PUT`.'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                category:
+                  type: string
+                  enum:
+                  - histoire
+                  - gadao
+                  - kosso
+                  - tenues
+                  - symboles
+                  - traditions
+                  - actualites
+                excerpt:
+                  type: string
+                content:
+                  type: string
+                  description: Texte brut / Markdown (balises HTML supprimées)
+                cover_image:
+                  type: string
+                  format: binary
+              required:
+              - title
+              - category
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/cultural-contents/{cultural_content}:
+    get:
+      tags:
+      - Admin · Culture
+      summary: Consulter contenus culturels
+      operationId: get__admin_cultural_contents_cultural_content
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: cultural_content
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+      - Admin · Culture
+      summary: Modifier contenus culturels
+      operationId: put__admin_cultural_contents_cultural_content
+      description: '**Accès :** Rôle admin ou editor. Envoi de fichiers : `multipart/form-data` ; pour une modification, utiliser `POST` + champ
+        `_method=PUT`.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: cultural_content
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                category:
+                  type: string
+                excerpt:
+                  type: string
+                content:
+                  type: string
+                cover_image:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+      - Admin · Culture
+      summary: 'Supprimer : contenus culturels'
+      operationId: delete__admin_cultural_contents_cultural_content
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: cultural_content
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Supprimé, sans contenu
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/cultural-contents/{cultural_content}/publish:
+    post:
+      tags:
+      - Admin · Culture
+      summary: Publier un contenu
+      operationId: post__admin_cultural_contents_cultural_content_publish
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: cultural_content
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/cultural-contents/{cultural_content}/unpublish:
+    post:
+      tags:
+      - Admin · Culture
+      summary: Dépublier un contenu (retour en brouillon)
+      operationId: post__admin_cultural_contents_cultural_content_unpublish
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: cultural_content
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/media:
+    get:
+      tags:
+      - Admin · Médias et archives
+      summary: Lister les médias
+      operationId: get__admin_media
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: year
+        in: query
+        schema:
+          type: string
+      - name: category
+        in: query
+        schema:
+          type: string
+      - name: type
+        in: query
+        schema:
+          type: string
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: search
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - Admin · Médias et archives
+      summary: Créer médias
+      operationId: post__admin_media
+      description: '**Accès :** Rôle admin ou editor. Envoi de fichiers : `multipart/form-data` ; pour une modification, utiliser `POST` + champ
+        `_method=PUT`.'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                edition_id:
+                  type: integer
+                category:
+                  type: string
+                  enum:
+                  - ceremony
+                  - dance
+                  - culture
+                  - poster
+                  - announcement
+                  - other
+                year:
+                  type: integer
+                is_featured:
+                  type: boolean
+                status:
+                  type: string
+                  enum:
+                  - draft
+                  - published
+                  - archived
+                file:
+                  type: string
+                  format: binary
+                thumbnail:
+                  type: string
+                  format: binary
+              required:
+              - title
+              - file
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/media/{media}:
+    get:
+      tags:
+      - Admin · Médias et archives
+      summary: Consulter médias
+      operationId: get__admin_media_media
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: media
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+      - Admin · Médias et archives
+      summary: Modifier médias
+      operationId: put__admin_media_media
+      description: '**Accès :** Rôle admin ou editor. Envoi de fichiers : `multipart/form-data` ; pour une modification, utiliser `POST` + champ
+        `_method=PUT`.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: media
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                category:
+                  type: string
+                year:
+                  type: integer
+                is_featured:
+                  type: boolean
+                status:
+                  type: string
+                file:
+                  type: string
+                  format: binary
+                thumbnail:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+      - Admin · Médias et archives
+      summary: 'Supprimer : médias'
+      operationId: delete__admin_media_media
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: media
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '204':
+          description: Supprimé, sans contenu
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/media/{media}/file:
+    get:
+      tags:
+      - Admin · Médias et archives
+      summary: Fichier du média (média publié, ou administration)
+      operationId: get__admin_media_media_file
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: media
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Contenu du fichier (flux binaire)
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/media/{media}/thumbnail:
+    get:
+      tags:
+      - Admin · Médias et archives
+      summary: Miniature du média
+      operationId: get__admin_media_media_thumbnail
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: media
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Contenu du fichier (flux binaire)
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/announcements:
+    get:
+      tags:
+      - Admin · Communiqués
+      summary: Lister les communiqués
+      operationId: get__admin_announcements
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: edition_id
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - Admin · Communiqués
+      summary: Créer communiqués
+      operationId: post__admin_announcements
+      description: '**Accès :** Rôle admin ou editor. Envoi de fichiers : `multipart/form-data` ; pour une modification, utiliser `POST` + champ
+        `_method=PUT`.'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                edition_id:
+                  type: integer
+                status:
+                  type: string
+                  enum:
+                  - draft
+                  - published
+                  - archived
+                document:
+                  type: string
+                  format: binary
+              required:
+              - title
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/announcements/{announcement}:
+    put:
+      tags:
+      - Admin · Communiqués
+      summary: Modifier communiqués
+      operationId: put__admin_announcements_announcement
+      description: '**Accès :** Rôle admin ou editor. Envoi de fichiers : `multipart/form-data` ; pour une modification, utiliser `POST` + champ
+        `_method=PUT`.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: announcement
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                edition_id:
+                  type: integer
+                status:
+                  type: string
+                document:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+      - Admin · Communiqués
+      summary: 'Supprimer : communiqués'
+      operationId: delete__admin_announcements_announcement
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: announcement
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '204':
+          description: Supprimé, sans contenu
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/announcements/{announcement}/download:
+    get:
+      tags:
+      - Admin · Communiqués
+      summary: Télécharger le document du communiqué
+      operationId: get__admin_announcements_announcement_download
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: announcement
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Contenu du fichier (flux binaire)
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/memories:
+    get:
+      tags:
+      - Admin · Souvenirs
+      summary: Lister les souvenirs
+      operationId: get__admin_memories
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: status
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/memories/{memory}/approve:
+    post:
+      tags:
+      - Admin · Souvenirs
+      summary: Approuver un souvenir
+      operationId: post__admin_memories_memory_approve
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: memory
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/memories/{memory}/reject:
+    post:
+      tags:
+      - Admin · Souvenirs
+      summary: Refuser un souvenir
+      operationId: post__admin_memories_memory_reject
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: memory
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rejection_reason:
+                  type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/memories/{memory}:
+    delete:
+      tags:
+      - Admin · Souvenirs
+      summary: 'Supprimer : souvenirs'
+      operationId: delete__admin_memories_memory
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: memory
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '204':
+          description: Supprimé, sans contenu
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/discussions:
+    get:
+      tags:
+      - Admin · Modération
+      summary: Lister les discussions (modération)
+      operationId: get__admin_discussions
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: search
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/discussions/{discussion}/hide:
+    post:
+      tags:
+      - Admin · Modération
+      summary: Masquer une discussion
+      operationId: post__admin_discussions_discussion_hide
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: discussion
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/discussions/{discussion}/restore:
+    post:
+      tags:
+      - Admin · Modération
+      summary: Rétablir une discussion
+      operationId: post__admin_discussions_discussion_restore
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: discussion
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/discussions/{discussion}:
+    delete:
+      tags:
+      - Admin · Modération
+      summary: 'Supprimer : discussions (modération)'
+      operationId: delete__admin_discussions_discussion
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: discussion
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '204':
+          description: Supprimé, sans contenu
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/discussions/{discussion}/replies/{reply}/hide:
+    post:
+      tags:
+      - Admin · Modération
+      summary: Masquer une réponse
+      operationId: post__admin_discussions_discussion_replies_reply_hide
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: discussion
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: reply
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/discussions/{discussion}/replies/{reply}/restore:
+    post:
+      tags:
+      - Admin · Modération
+      summary: Rétablir une réponse
+      operationId: post__admin_discussions_discussion_replies_reply_restore
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: discussion
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: reply
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/discussions/{discussion}/replies/{reply}:
+    delete:
+      tags:
+      - Admin · Modération
+      summary: Supprimer une réponse
+      operationId: delete__admin_discussions_discussion_replies_reply
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: discussion
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: reply
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/reports:
+    get:
+      tags:
+      - Admin · Communauté
+      summary: Lister les signalements
+      operationId: get__admin_reports
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: status
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/reports/{report}/review:
+    post:
+      tags:
+      - Admin · Communauté
+      summary: Traiter un signalement
+      operationId: post__admin_reports_report_review
+      description: '**Accès :** Rôle admin ou editor.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: report
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - reviewed
+                  - dismissed
+              required:
+              - status
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/dashboard:
+    get:
+      tags:
+      - Admin · Tableau de bord
+      summary: Statistiques réelles du tableau de bord
+      operationId: get__admin_dashboard
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/editions:
+    get:
+      tags:
+      - Admin · Éditions
+      summary: Lister les éditions
+      operationId: get__admin_editions
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: year
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - Admin · Éditions
+      summary: Créer éditions
+      operationId: post__admin_editions
+      description: '**Accès :** Rôle admin uniquement. Envoi de fichiers : `multipart/form-data` ; pour une modification, utiliser `POST` + champ
+        `_method=PUT`.'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                year:
+                  type: integer
+                title:
+                  type: string
+                theme:
+                  type: string
+                description:
+                  type: string
+                start_date:
+                  type: string
+                  format: date
+                end_date:
+                  type: string
+                  format: date
+                official_poster:
+                  type: string
+                  format: binary
+                program_days:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      title:
+                        type: string
+                      description:
+                        type: string
+                      event_date:
+                        type: string
+                        format: date
+              required:
+              - year
+              - title
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/editions/{edition}:
+    get:
+      tags:
+      - Admin · Éditions
+      summary: Consulter éditions
+      operationId: get__admin_editions_edition
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: edition
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+      - Admin · Éditions
+      summary: Modifier éditions
+      operationId: put__admin_editions_edition
+      description: '**Accès :** Rôle admin uniquement. Envoi de fichiers : `multipart/form-data` ; pour une modification, utiliser `POST` + champ
+        `_method=PUT`.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: edition
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                year:
+                  type: integer
+                title:
+                  type: string
+                theme:
+                  type: string
+                description:
+                  type: string
+                start_date:
+                  type: string
+                  format: date
+                end_date:
+                  type: string
+                  format: date
+                official_poster:
+                  type: string
+                  format: binary
+                program_days:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      title:
+                        type: string
+                      description:
+                        type: string
+                      event_date:
+                        type: string
+                        format: date
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+      - Admin · Éditions
+      summary: 'Supprimer : éditions'
+      operationId: delete__admin_editions_edition
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: edition
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '204':
+          description: Supprimé, sans contenu
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/editions/{edition}/publish:
+    post:
+      tags:
+      - Admin · Éditions
+      summary: Publier une édition (dates requises)
+      operationId: post__admin_editions_edition_publish
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: edition
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/editions/{edition}/archive:
+    post:
+      tags:
+      - Admin · Éditions
+      summary: Archiver une édition
+      operationId: post__admin_editions_edition_archive
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: edition
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/program-days/{day}/events:
+    post:
+      tags:
+      - Admin · Éditions
+      summary: Ajouter une activité à une journée
+      operationId: post__admin_program_days_day_events
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: day
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                starts_at:
+                  type: string
+                  example: 09:00
+                ends_at:
+                  type: string
+                  example: '10:30'
+                location:
+                  type: string
+                position:
+                  type: integer
+              required:
+              - title
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/program-events/{event}:
+    put:
+      tags:
+      - Admin · Éditions
+      summary: Modifier une activité
+      operationId: put__admin_program_events_event
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: event
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                starts_at:
+                  type: string
+                ends_at:
+                  type: string
+                location:
+                  type: string
+                position:
+                  type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+      - Admin · Éditions
+      summary: Supprimer une activité
+      operationId: delete__admin_program_events_event
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: event
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '204':
+          description: Supprimé, sans contenu
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/candidates:
+    get:
+      tags:
+      - Admin · Candidatures
+      summary: 'Galerie publique : candidates validées et consentantes (nom + photo uniquement)'
+      operationId: get__admin_candidates
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: edition_id
+        in: query
+        schema:
+          type: string
+      - name: search
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/candidates/export:
+    get:
+      tags:
+      - Admin · Candidatures
+      summary: Exporter les candidatures (CSV)
+      operationId: get__admin_candidates_export
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: edition_id
+        in: query
+        schema:
+          type: string
+      - name: search
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Contenu du fichier (flux binaire)
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/candidates/{candidate}:
+    get:
+      tags:
+      - Admin · Candidatures
+      summary: Consulter candidatures
+      operationId: get__admin_candidates_candidate
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: candidate
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/candidates/{candidate}/photo:
+    get:
+      tags:
+      - Admin · Candidatures
+      summary: Photo (publique seulement si validée et consentante / admin sinon)
+      operationId: get__admin_candidates_candidate_photo
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: candidate
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Contenu du fichier (flux binaire)
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/candidates/{candidate}/approve:
+    post:
+      tags:
+      - Admin · Candidatures
+      summary: Valider une candidature
+      operationId: post__admin_candidates_candidate_approve
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: candidate
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/candidates/{candidate}/reject:
+    post:
+      tags:
+      - Admin · Candidatures
+      summary: Refuser une candidature (motif facultatif)
+      operationId: post__admin_candidates_candidate_reject
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: candidate
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rejection_reason:
+                  type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/newsletter:
+    get:
+      tags:
+      - Admin · Newsletter
+      summary: Lister les abonnés newsletter
+      operationId: get__admin_newsletter
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: search
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/newsletter/export:
+    get:
+      tags:
+      - Admin · Newsletter
+      summary: Exporter les abonnés (CSV, confirmés par défaut)
+      operationId: get__admin_newsletter_export
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: search
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Contenu du fichier (flux binaire)
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/newsletter/{subscriber}:
+    delete:
+      tags:
+      - Admin · Newsletter
+      summary: 'Supprimer : abonnés newsletter'
+      operationId: delete__admin_newsletter_subscriber
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: subscriber
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '204':
+          description: Supprimé, sans contenu
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/messages:
+    get:
+      tags:
+      - Admin · Messages
+      summary: Lister les messages
+      operationId: get__admin_messages
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: status
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/messages/{message}:
+    get:
+      tags:
+      - Admin · Messages
+      summary: Consulter messages
+      operationId: get__admin_messages_message
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: message
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/messages/{message}/read:
+    post:
+      tags:
+      - Admin · Messages
+      summary: Marquer comme lu
+      operationId: post__admin_messages_message_read
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: message
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/messages/{message}/unread:
+    post:
+      tags:
+      - Admin · Messages
+      summary: Marquer comme non lu
+      operationId: post__admin_messages_message_unread
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: message
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/messages/{message}/reply:
+    post:
+      tags:
+      - Admin · Messages
+      summary: Répondre par e-mail (503 si l’e-mail n’est pas configuré)
+      operationId: post__admin_messages_message_reply
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: message
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+              required:
+              - body
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/settings:
+    get:
+      tags:
+      - Admin · Paramètres
+      summary: Tous les paramètres + définitions
+      operationId: get__admin_settings
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags:
+      - Admin · Paramètres
+      summary: Modifier les paramètres (clés du registre uniquement)
+      operationId: put__admin_settings
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                settings:
+                  type: object
+                  additionalProperties: true
+                  example:
+                    committee_phone: +228 90 00 00 00
+                    tem_aliya_kozoh_registrations_open: true
+              required:
+              - settings
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/users:
+    get:
+      tags:
+      - Admin · Utilisateurs
+      summary: Lister les utilisateurs
+      operationId: get__admin_users
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: per_page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 15
+      - name: role
+        in: query
+        schema:
+          type: string
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: search
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paginated'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - Admin · Utilisateurs
+      summary: Créer utilisateurs
+      operationId: post__admin_users
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                phone:
+                  type: string
+                password:
+                  type: string
+                  format: password
+                role:
+                  type: string
+                  enum:
+                  - admin
+                  - editor
+                  - member
+                status:
+                  type: string
+                  enum:
+                  - active
+                  - inactive
+                  - suspended
+              required:
+              - name
+              - email
+              - password
+              - role
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/users/{user}:
+    get:
+      tags:
+      - Admin · Utilisateurs
+      summary: Consulter utilisateurs
+      operationId: get__admin_users_user
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: user
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+      - Admin · Utilisateurs
+      summary: Modifier utilisateurs
+      operationId: put__admin_users_user
+      description: '**Accès :** Rôle admin uniquement.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: user
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                phone:
+                  type: string
+                role:
+                  type: string
+                status:
+                  type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Jeton Sanctum
+  schemas:
+    Success:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+        data:
+          description: Charge utile (objet, liste ou null)
+    Paginated:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            type: object
+        meta:
+          type: object
+          properties:
+            current_page:
+              type: integer
+            per_page:
+              type: integer
+            total:
+              type: integer
+            last_page:
+              type: integer
+            from:
+              type: integer
+            to:
+              type: integer
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+  responses:
+    ValidationError:
+      description: Erreur de validation
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            message: Les informations fournies sont invalides.
+            errors:
+              email:
+              - Le champ adresse e-mail est obligatoire.
+    Unauthenticated:
+      description: Non authentifié
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            message: Authentification requise.
+    Forbidden:
+      description: Accès interdit
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            message: 'Accès interdit : droits insuffisants.'
+    NotFound:
+      description: Ressource introuvable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            message: Ressource introuvable.
+    TooManyRequests:
+      description: Trop de requêtes
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            message: Trop de requêtes. Réessayez dans un instant.
