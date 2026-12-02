@@ -35,14 +35,24 @@ class EditionController extends Controller
 
     public function store(SaveEditionRequest $request): JsonResponse
     {
-        $edition = $this->editions->create($request->validated(), $request->user(), $request->file('official_poster'));
+        $edition = $this->editions->create(
+            $request->validated(),
+            $request->user(),
+            $request->file('official_poster'),
+            $request->file('official_announcement_file'),
+        );
 
         return $this->created(new EditionResource($edition), 'Édition créée en brouillon.');
     }
 
     public function update(SaveEditionRequest $request, Edition $edition): JsonResponse
     {
-        $edition = $this->editions->update($edition, $request->validated(), $request->file('official_poster'));
+        $edition = $this->editions->update(
+            $edition,
+            $request->validated(),
+            $request->file('official_poster'),
+            $request->file('official_announcement_file'),
+        );
 
         return $this->ok(new EditionResource($edition), 'Édition mise à jour.');
     }

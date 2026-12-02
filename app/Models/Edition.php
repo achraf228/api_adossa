@@ -13,7 +13,11 @@ class Edition extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['year', 'title', 'theme', 'description', 'start_date', 'end_date', 'official_poster', 'status', 'published_at', 'created_by'];
+    protected $fillable = [
+        'year', 'title', 'theme', 'description', 'start_date', 'end_date',
+        'official_poster', 'official_announcement', 'venue', 'access_transport',
+        'accommodation', 'organization', 'contact', 'status', 'published_at', 'created_by',
+    ];
 
     /** Valeurs par défaut alignées sur la base (évite des attributs nuls juste après create()). */
     protected $attributes = ['status' => 'draft'];

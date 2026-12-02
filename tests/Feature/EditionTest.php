@@ -33,6 +33,25 @@ class EditionTest extends TestCase
         $this->assertDatabaseCount('program_days', 2);
     }
 
+    public function test_admin_can_save_public_information_for_an_edition(): void
+    {
+        $this->asAdmin();
+
+        $this->postJson('/api/v1/admin/editions', $this->payload([
+            'venue' => 'Place centrale',
+            'access_transport' => 'Navettes depuis la gare',
+            'accommodation' => 'Hôtels du centre-ville',
+            'organization' => 'Comité Gadao',
+            'contact' => 'contact@example.test',
+        ]))
+            ->assertCreated()
+            ->assertJsonPath('data.venue', 'Place centrale')
+            ->assertJsonPath('data.access_transport', 'Navettes depuis la gare')
+            ->assertJsonPath('data.accommodation', 'Hôtels du centre-ville')
+            ->assertJsonPath('data.organization', 'Comité Gadao')
+            ->assertJsonPath('data.contact', 'contact@example.test');
+    }
+
     public function test_status_cannot_be_forced_on_creation(): void
     {
         $this->asAdmin();
@@ -141,6 +160,32 @@ class EditionTest extends TestCase
         $this->get("/api/v1/editions/{$edition->id}/poster")->assertNotFound(); // brouillon : non public
         $this->postJson("/api/v1/admin/editions/{$edition->id}/publish")->assertOk();
         $this->get("/api/v1/editions/{$edition->id}/poster")->assertOk();
+    }
+
+    public function test_official_announcement_pdf_is_validated_stored_and_public_after_publication(): void
+    {
+        Storage::fake('local');
+        $this->asAdmin();
+
+        $invalid = UploadedFile::fake()->image('not-a-pdf.jpg');
+        $this->postFiles('/api/v1/admin/editions', $this->payload([
+            'official_announcement_file' => $invalid,
+        ]))->assertStatus(422)->assertJsonValidationErrors('official_announcement_file');
+
+        $pdf = UploadedFile::fake()->createWithContent(
+            'communique.pdf',
+            "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<<>>\n%%EOF",
+        );
+        $response = $this->postFiles('/api/v1/admin/editions', $this->payload([
+            'official_announcement_file' => $pdf,
+        ]))->assertCreated()->assertJsonPath('data.official_announcement_url', fn ($url) => is_string($url));
+
+        $edition = Edition::findOrFail($response->json('data.id'));
+        Storage::disk('local')->assertExists($edition->official_announcement);
+        $this->get("/api/v1/editions/{$edition->id}/announcement")->assertNotFound();
+
+        $this->postJson("/api/v1/admin/editions/{$edition->id}/publish")->assertOk();
+        $this->get("/api/v1/editions/{$edition->id}/announcement?download=1")->assertOk();
     }
 
     public function test_program_events_can_be_managed(): void

@@ -52,4 +52,11 @@ class EditionController extends Controller
 
         return $files->response($edition->official_poster, 'affiche-'.$edition->year.'.'.pathinfo((string) $edition->official_poster, PATHINFO_EXTENSION), request()->boolean('download'));
     }
+
+    public function announcement(int $id, FileStorage $files): StreamedResponse
+    {
+        $edition = Edition::publiclyVisible()->findOrFail($id);
+
+        return $files->response($edition->official_announcement, 'communique-'.$edition->year.'.pdf', request()->boolean('download'));
+    }
 }

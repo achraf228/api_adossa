@@ -51,6 +51,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('editions/{id}', [EditionController::class, 'show'])->whereNumber('id')->name('editions.show');
     Route::get('editions/{id}/program', [EditionController::class, 'program'])->whereNumber('id')->name('editions.program');
     Route::get('editions/{id}/poster', [EditionController::class, 'poster'])->whereNumber('id')->name('editions.poster');
+    Route::get('editions/{id}/announcement', [EditionController::class, 'announcement'])->whereNumber('id')->name('editions.announcement');
 
     /* ---------- Public : culture ---------- */
     Route::get('cultural-contents', [CulturalContentController::class, 'index'])->name('cultural-contents.index');

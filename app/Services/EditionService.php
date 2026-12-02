@@ -34,15 +34,22 @@ class EditionService
             ?? (clone $published)->orderByDesc('year')->first();
     }
 
-    public function create(array $data, User $user, ?UploadedFile $poster = null): Edition
+    public function create(array $data, User $user, ?UploadedFile $poster = null, ?UploadedFile $announcement = null): Edition
     {
-        return DB::transaction(function () use ($data, $user, $poster) {
+        return DB::transaction(function () use ($data, $user, $poster, $announcement) {
             $days = $data['program_days'] ?? null;
-            unset($data['program_days'], $data['official_poster'], $data['status']);
+            unset($data['program_days'], $data['official_poster'], $data['official_announcement_file'], $data['status']);
 
             $edition = Edition::create($data + ['status' => PublicationStatus::Draft->value, 'created_by' => $user->id]);
+            $files = [];
             if ($poster) {
-                $edition->update(['official_poster' => $this->storePoster($poster)]);
+                $files['official_poster'] = $this->storePoster($poster);
+            }
+            if ($announcement) {
+                $files['official_announcement'] = $this->storeAnnouncement($announcement);
+            }
+            if ($files) {
+                $edition->update($files);
             }
             if ($days !== null) {
                 $this->syncDays($edition, $days);
@@ -52,21 +59,24 @@ class EditionService
         });
     }
 
-    public function update(Edition $edition, array $data, ?UploadedFile $poster = null): Edition
+    public function update(Edition $edition, array $data, ?UploadedFile $poster = null, ?UploadedFile $announcement = null): Edition
     {
-        return DB::transaction(function () use ($edition, $data, $poster) {
+        return DB::transaction(function () use ($edition, $data, $poster, $announcement) {
             $days = $data['program_days'] ?? null;
-            unset($data['program_days'], $data['official_poster'], $data['status']);
+            unset($data['program_days'], $data['official_poster'], $data['official_announcement_file'], $data['status']);
 
             $edition->fill($data);
+            $oldFiles = [];
             if ($poster) {
-                $old = $edition->official_poster;
+                $oldFiles[] = $edition->official_poster;
                 $edition->official_poster = $this->storePoster($poster);
-                $edition->save();
-                $this->files->delete($old);
-            } else {
-                $edition->save();
             }
+            if ($announcement) {
+                $oldFiles[] = $edition->official_announcement;
+                $edition->official_announcement = $this->storeAnnouncement($announcement);
+            }
+            $edition->save();
+            $this->files->delete(...$oldFiles);
             if ($days !== null) {
                 $this->syncDays($edition, $days);
             }
@@ -100,7 +110,7 @@ class EditionService
             throw new ApiException('Seule une édition en brouillon et sans données liées peut être supprimée. Archivez-la plutôt.', 409);
         }
         DB::transaction(function () use ($edition) {
-            $this->files->delete($edition->official_poster);
+            $this->files->delete($edition->official_poster, $edition->official_announcement);
             $edition->delete();
         });
     }
@@ -121,5 +131,10 @@ class EditionService
     private function storePoster(UploadedFile $poster): string
     {
         return $this->files->store($poster, 'editions/posters', ['image', 'document'], 'official_poster')['path'];
+    }
+
+    private function storeAnnouncement(UploadedFile $announcement): string
+    {
+        return $this->files->store($announcement, 'editions/announcements', ['document'], 'official_announcement_file')['path'];
     }
 }
