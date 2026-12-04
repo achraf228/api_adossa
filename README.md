@@ -56,6 +56,7 @@ php artisan key:generate
 | `SEED_DEMO_PASSWORD` | Mot de passe des comptes de démonstration (jamais en production) |
 
 PHP (`php.ini`) : pour les vidéos, relever `upload_max_filesize` et `post_max_size` (≥ 100M ; limite applicative : `config/adossa.php`).
+Le fichier `public/.user.ini` fixe ces limites (100 Mo / 110 Mo) quand PHP tourne en FPM ou CGI. Le serveur intégré (`php artisan serve`) l'ignore et garde les valeurs par défaut de PHP, soit 2 Mo : au-delà, l'API répond 422 « L'envoi du fichier a échoué ». En local, lancez `php -d upload_max_filesize=100M -d post_max_size=110M -S 127.0.0.1:8000 -t public` ou fixez ces valeurs dans votre `php.ini`. Si l'hébergeur place un proxy devant PHP (nginx, par exemple), sa propre limite de corps de requête (`client_max_body_size`) doit aussi être relevée.
 
 ## 4. Base de données
 ```sql
@@ -178,6 +179,7 @@ php artisan db:seed --class=SettingsSeeder  # seulement les paramètres de base,
 php artisan admin:create comite@exemple.com "Nom Admin"                 # mot de passe saisi de façon masquée
 php artisan config:cache && php artisan route:cache
 ```
+**Stockage des fichiers** : le disque `local` écrit dans `storage/app/private`. Sur Railway, le système de fichiers est effacé à chaque déploiement : montez un volume sur ce dossier (en général `/app/storage/app/private`) ou passez `ADOSSA_STORAGE_DISK` sur `s3`, sinon les images et PDF envoyés disparaissent au prochain déploiement.
 `APP_ENV=production`, `APP_DEBUG=false`, HTTPS, `FRONTEND_URL` = URL réelle du front, e-mail réel + `ADOSSA_MAIL_ENABLED=true`,
 sauvegardes de la base **et** de `storage/app/private`. Planificateur : `* * * * * php artisan schedule:run` (purge des jetons expirés).
 

@@ -27,7 +27,7 @@ return [
     'required_without' => 'Le champ :attribute est obligatoire lorsque :values est absent.',
     'string' => 'Le champ :attribute doit être une chaîne de caractères.',
     'unique' => 'Cette valeur du champ :attribute est déjà utilisée.',
-    'uploaded' => 'Le téléversement du champ :attribute a échoué.',
+    'uploaded' => 'L’envoi du fichier a échoué. Il dépasse probablement la taille acceptée par le serveur (maximum : '.ini_get('upload_max_filesize').'). Réduisez-le puis réessayez.',
     'url' => 'Le champ :attribute doit être une URL valide.',
     'password' => ['letters' => 'Le champ :attribute doit contenir au moins une lettre.', 'numbers' => 'Le champ :attribute doit contenir au moins un chiffre.', 'mixed' => 'Le champ :attribute doit contenir une majuscule et une minuscule.', 'symbols' => 'Le champ :attribute doit contenir un symbole.', 'uncompromised' => 'Ce :attribute est apparu dans une fuite de données. Choisissez-en un autre.'],
     'custom' => [],
